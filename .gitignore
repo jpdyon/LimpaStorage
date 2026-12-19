@@ -1,0 +1,6 @@
+LimpaStorage.xcodeproj/
+build/
+Payload/
+*.ipa
+DerivedData/
+.DS_Store

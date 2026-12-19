@@ -1,0 +1,42 @@
+name: Compilar app iOS
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gerar projeto Xcode
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Rodar testes no simulador
+        run: |
+          xcodebuild test \
+            -project LimpaStorage.xcodeproj -scheme LimpaStorage \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            CODE_SIGNING_ALLOWED=NO -quiet
+
+      - name: Compilar .ipa (sem assinatura)
+        run: |
+          xcodebuild build \
+            -project LimpaStorage.xcodeproj -scheme LimpaStorage \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/LimpaStorage.app Payload/
+          zip -qr LimpaStorage.ipa Payload
+
+      - name: Disponibilizar o .ipa para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: LimpaStorage-ipa
+          path: LimpaStorage.ipa
